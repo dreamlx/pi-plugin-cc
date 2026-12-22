@@ -1,0 +1,21 @@
+{
+  "name": "dreamlx-pi",
+  "owner": {
+    "name": "dreamlx"
+  },
+  "metadata": {
+    "description": "Self-maintained fork of the pi Claude Code plugin (single-plugin marketplace)"
+  },
+  "plugins": [
+    {
+      "name": "pi",
+      "description": "Use the Pi coding agent from Claude Code to review code or delegate tasks.",
+      "version": "0.7.2",
+      "author": {
+        "name": "Agents365-ai (upstream), dreamlx (fork)"
+      },
+      "repository": "https://github.com/Agents365-ai/365-skills",
+      "source": "./plugins/pi-plugin-cc"
+    }
+  ]
+}
