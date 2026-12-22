@@ -98,6 +98,16 @@ function removeFileIfExists(filePath) {
   }
 }
 
+// Atomic replace: a concurrent reader (foreground command vs background
+// worker) sees either the old file or the full new one — never a truncated
+// mid-write file, which loadState would silently turn into empty state and
+// drop running jobs from tracking.
+function writeFileAtomic(filePath, content) {
+  const tmpPath = `${filePath}.tmp-${process.pid}`;
+  fs.writeFileSync(tmpPath, content, "utf8");
+  fs.renameSync(tmpPath, filePath);
+}
+
 // previousJobs is the job list this write is based on (the same snapshot
 // `state` was derived from). It must NOT be re-read from disk here: a
 // concurrent writer (e.g. a background task-worker reporting progress) may
@@ -125,14 +135,16 @@ export function saveState(cwd, state, previousJobs = state.jobs) {
     removeFileIfExists(job.logFile);
   }
 
-  fs.writeFileSync(
+  writeFileAtomic(
     resolveStateFile(cwd),
     `${JSON.stringify(nextState, null, 2)}\n`,
-    "utf8",
   );
   return nextState;
 }
 
+// shortcut: cross-process read-modify-write can still briefly drop another
+// process's job entry (lost update), though torn reads are gone; upgrade to a
+// lockfile if jobs start vanishing persistently, not just transiently.
 export function updateState(cwd, mutate) {
   const state = loadState(cwd);
   const previousJobs = [...state.jobs];
@@ -185,7 +197,7 @@ export function getConfig(cwd) {
 export function writeJobFile(cwd, jobId, payload) {
   ensureStateDir(cwd);
   const jobFile = resolveJobFile(cwd, jobId);
-  fs.writeFileSync(jobFile, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+  writeFileAtomic(jobFile, `${JSON.stringify(payload, null, 2)}\n`);
   return jobFile;
 }
 

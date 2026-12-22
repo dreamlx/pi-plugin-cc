@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.3 (fork)
+
+First fork-local release. Fixes from a full code audit of the inherited
+collection snapshot (see the fork repo README for provenance).
+
+- Atomic state writes: `state.json` and per-job files are now written via a
+  temp file + rename. Previously a concurrent reader (foreground command while
+  a background worker saved state) could observe a truncated file, silently
+  fall back to empty state, and drop running jobs from tracking. A
+  read-modify-write lost-update window across processes remains (marked
+  `shortcut:` in `lib/state.mjs`) — acceptable for single-user use.
+- Background task enqueue now writes the job record before spawning the
+  detached worker. Previously the worker could start, find no stored job, and
+  exit silently, leaving the job stuck in `queued` forever.
+- The pi-subagents install check in `/pi:parallel-rescue` and the
+  `pi-companion-forwarder` agent now recognizes both install paths (npm
+  `pi install npm:pi-subagents` and the legacy extensions clone). The JS-side
+  check already did; the prompt templates predated it and misreported npm
+  installs as "not installed".
+- Added a `node:test` suite (zero dependencies, `node --test`): state helpers,
+  arg parsing, panel merge, shard split, model fallback. The upstream test
+  suite (205 tests per older CHANGELOG entries) never entered the 365-skills
+  collection; coverage restarts here on the logic this fork touches.
+
 ## 0.7.2
 
 - Fix install failure on Claude Code >= 2.1 (PR #26, thanks @Heelc). The

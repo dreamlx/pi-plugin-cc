@@ -9,7 +9,7 @@ Run multiple independent tasks in parallel through Pi using pi-subagents.
 First, check that pi-subagents is installed:
 
 ```bash
-test -d ~/.pi/agent/extensions/subagent && echo "installed" || echo "not-installed"
+{ test -d ~/.pi/agent/npm/node_modules/pi-subagents || test -d ~/.pi/agent/extensions/subagent; } && echo "installed" || echo "not-installed"
 ```
 
 If the output is "not-installed", tell the user:

@@ -41,4 +41,6 @@ merge — file-level comparison is the sync mechanism.
 Changes on top of upstream are listed here with a one-liner each, and get a
 version bump in `plugins/pi-plugin-cc/.claude-plugin/plugin.json` + CHANGELOG entry:
 
-- (none yet)
+- 0.7.3: atomic state/job-file writes; enqueue writes the job record before
+  spawning the worker; pi-subagents install check covers the npm path in both
+  prompt templates; `node:test` suite for state/args/panel/shard/fallback.

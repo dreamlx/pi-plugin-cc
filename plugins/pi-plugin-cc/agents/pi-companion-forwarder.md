@@ -48,7 +48,7 @@ Response style:
 
 When forwarding a task to Pi:
 
-1. Check if pi-subagents is installed: `test -d ~/.pi/agent/extensions/subagent && echo installed`
+1. Check if pi-subagents is installed (npm install or legacy clone): `{ test -d ~/.pi/agent/npm/node_modules/pi-subagents || test -d ~/.pi/agent/extensions/subagent; } && echo installed`
 2. If installed AND the user's task has clearly independent parallel workstreams, prepend the subagents context block to the prompt.
 3. The context block tells Pi about its available subagent tool and agent profiles.
 4. Do NOT add the block for simple single-focus tasks, read-only investigations, or tasks that must be sequential.

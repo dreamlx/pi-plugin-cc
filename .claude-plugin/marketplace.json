@@ -10,7 +10,7 @@
     {
       "name": "pi",
       "description": "Use the Pi coding agent from Claude Code to review code or delegate tasks.",
-      "version": "0.7.2",
+      "version": "0.7.3",
       "author": {
         "name": "Agents365-ai (upstream), dreamlx (fork)"
       },
