@@ -44,3 +44,5 @@ version bump in `plugins/pi-plugin-cc/.claude-plugin/plugin.json` + CHANGELOG en
 - 0.7.3: atomic state/job-file writes; enqueue writes the job record before
   spawning the worker; pi-subagents install check covers the npm path in both
   prompt templates; `node:test` suite for state/args/panel/shard/fallback.
+- 0.7.4: dedupe must-sync helpers, delete dead exports (~70 lines), cap
+  `--shards` at 8, honest exit status on spawn failure, win32 shell note.

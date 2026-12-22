@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.4 (fork)
+
+Audit cleanup pass: dedupe, dead code, small guards. No behavior changes
+except where noted.
+
+- Deduplicated helpers that must change together, each kept in one place and
+  imported: `looksLikeVerificationCommand` (was identical in `pi.mjs` and
+  `job-control.mjs`), `severityRank` (render now uses panel's), `shorten`
+  (companion now uses pi's; the three call sites that relied on the wider
+  96-char limit pass it explicitly), `nowIso` (tracked-jobs uses state's),
+  session filtering (`getCurrentSessionId`/`filterJobsForCurrentSession`
+  exported from `job-control.mjs`; the companion's local copies removed).
+- Deleted dead code (~70 lines): `interruptAppServerTurn`, unused RPC client
+  methods (`getAvailableModels`/`setModel`/`abort`), unused `fs.mjs` helpers
+  (`ensureAbsolutePath`/`createTempDir`/`safeReadFile`/`writeJsonFile`), the
+  `TASK_THREAD_PREFIX` export. All verified unreferenced across scripts,
+  tests, and prompt templates.
+- `--shards` now rejects values above 8 instead of spawning that many pi
+  processes; `--shards 1` or non-numeric still means no sharding.
+- `runCommand` reports `status: 1` when the binary cannot spawn (ENOENT)
+  instead of a fake `0`; callers that check `error` are unaffected. On
+  Windows this turns a missing-git silent-fallback into an honest error.
+- Documented the win32 shell-spawn injection surface as a `shortcut:` at both
+  spawn sites (posix is unaffected; no code change).
+- Test suite grew to 30 (`process.test.mjs` added).
+
 ## 0.7.3 (fork)
 
 First fork-local release. Fixes from a full code audit of the inherited

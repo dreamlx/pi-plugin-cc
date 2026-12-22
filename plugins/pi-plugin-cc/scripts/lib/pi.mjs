@@ -31,7 +31,7 @@ function cleanPiStderr(stderr) {
     .join("\n");
 }
 
-function shorten(text, limit = 72) {
+export function shorten(text, limit = 72) {
   const normalized = String(text ?? "")
     .trim()
     .replace(/\s+/g, " ");
@@ -44,7 +44,7 @@ function shorten(text, limit = 72) {
   return `${normalized.slice(0, limit - 3)}...`;
 }
 
-function looksLikeVerificationCommand(command) {
+export function looksLikeVerificationCommand(command) {
   return /\b(test|tests|lint|build|typecheck|type-check|check|verify|validate|pytest|jest|vitest|cargo test|npm test|pnpm test|yarn test|go test|mvn test|gradle test|tsc|eslint|ruff)\b/i.test(
     command,
   );
@@ -791,16 +791,6 @@ export function getSessionRuntimeStatus(
   };
 }
 
-export async function interruptAppServerTurn(_cwd, _options = {}) {
-  return {
-    attempted: false,
-    interrupted: false,
-    transport: null,
-    detail:
-      "Pi has no shared runtime; cancellation is delivered by terminating the worker process.",
-  };
-}
-
 export async function runAppServerReview(cwd, options = {}) {
   const availability = getPiAvailability(cwd);
   if (!availability.available) {
@@ -940,4 +930,4 @@ export function readOutputSchema(schemaPath) {
   return readJsonFile(schemaPath);
 }
 
-export { DEFAULT_CONTINUE_PROMPT, TASK_THREAD_PREFIX };
+export { DEFAULT_CONTINUE_PROMPT };

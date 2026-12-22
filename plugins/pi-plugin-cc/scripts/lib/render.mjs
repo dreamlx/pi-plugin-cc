@@ -1,15 +1,4 @@
-function severityRank(severity) {
-  switch (severity) {
-    case "critical":
-      return 0;
-    case "high":
-      return 1;
-    case "medium":
-      return 2;
-    default:
-      return 3;
-  }
-}
+import { severityRank } from "./panel.mjs";
 
 function formatLineRange(finding) {
   if (!finding.line_start) {

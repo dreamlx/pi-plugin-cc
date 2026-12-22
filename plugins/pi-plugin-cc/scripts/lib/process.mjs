@@ -9,6 +9,9 @@ export function runCommand(command, args = [], options = {}) {
     input: options.input,
     maxBuffer: options.maxBuffer,
     stdio: options.stdio ?? "pipe",
+    // shortcut: on win32 this shells user-supplied args (e.g. --base refs)
+    // through cmd.exe — an injection surface; fine on posix (shell: false).
+    // Upgrade: validate ref charset if Windows use ever matters.
     shell:
       options.shell ??
       (process.platform === "win32" ? process.env.SHELL || true : false),
@@ -18,7 +21,9 @@ export function runCommand(command, args = [], options = {}) {
   return {
     command,
     args,
-    status: result.status ?? 0,
+    // spawn errors (ENOENT etc.) mean the command did not succeed — report 1,
+    // not 0; callers that check `error` first are unaffected.
+    status: result.status ?? 1,
     signal: result.signal ?? null,
     stdout: result.stdout ?? "",
     stderr: result.stderr ?? "",

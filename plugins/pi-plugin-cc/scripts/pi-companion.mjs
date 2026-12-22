@@ -19,6 +19,7 @@ import {
   readOutputSchema,
   runAppServerReview,
   runAppServerTurn,
+  shorten,
 } from "./lib/pi.mjs";
 import { readStdinIfPiped } from "./lib/fs.mjs";
 import {
@@ -44,6 +45,7 @@ import {
   generateJobId,
   getConfig,
   listJobs,
+  nowIso,
   resolveJobsDir,
   setConfig,
   upsertJob,
@@ -52,6 +54,8 @@ import {
 import {
   buildSingleJobSnapshot,
   buildStatusSnapshot,
+  filterJobsForCurrentSession,
+  getCurrentSessionId,
   readStoredJob,
   resolveCancelableJob,
   resolveResultJob,
@@ -63,9 +67,7 @@ import {
   createJobProgressUpdater,
   createJobRecord,
   createProgressReporter,
-  nowIso,
   runTrackedJob,
-  SESSION_ID_ENV,
 } from "./lib/tracked-jobs.mjs";
 import { resolveWorkspaceRoot } from "./lib/workspace.mjs";
 import {
@@ -163,7 +165,10 @@ function normalizeRequestedModel(model) {
 }
 
 // --shards 1 or a non-numeric value means "no sharding" — falls back to the
-// normal single review.
+// normal single review. Each shard spawns its own pi run (with fallback
+// chain), so the count is capped to keep a fat-fingered --shards 100 from
+// turning into a process storm.
+const MAX_SHARDS = 8;
 function normalizeShardCount(raw) {
   if (raw == null) {
     return null;
@@ -171,6 +176,11 @@ function normalizeShardCount(raw) {
   const parsed = Number.parseInt(String(raw).trim(), 10);
   if (!Number.isFinite(parsed) || parsed < 2) {
     return null;
+  }
+  if (parsed > MAX_SHARDS) {
+    throw new Error(
+      `--shards ${parsed} exceeds the maximum of ${MAX_SHARDS}; lower the shard count.`,
+    );
   }
   return parsed;
 }
@@ -225,18 +235,6 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function shorten(text, limit = 96) {
-  const normalized = String(text ?? "")
-    .trim()
-    .replace(/\s+/g, " ");
-  if (!normalized) {
-    return "";
-  }
-  if (normalized.length <= limit) {
-    return normalized;
-  }
-  return `${normalized.slice(0, limit - 3)}...`;
-}
 
 function firstMeaningfulLine(text, fallback) {
   const line = String(text ?? "")
@@ -373,18 +371,6 @@ function isActiveJobStatus(status) {
   return status === "queued" || status === "running";
 }
 
-function getCurrentClaudeSessionId() {
-  return process.env[SESSION_ID_ENV] ?? null;
-}
-
-function filterJobsForCurrentClaudeSession(jobs) {
-  const sessionId = getCurrentClaudeSessionId();
-  if (!sessionId) {
-    return jobs;
-  }
-  return jobs.filter((job) => job.sessionId === sessionId);
-}
-
 function findLatestResumableTaskJob(jobs) {
   return (
     jobs.find(
@@ -426,7 +412,7 @@ function resolveLatestTrackedTaskSession(cwd, options = {}) {
   const jobs = sortJobsNewestFirst(listJobs(workspaceRoot)).filter(
     (job) => job.id !== options.excludeJobId,
   );
-  const visibleJobs = filterJobsForCurrentClaudeSession(jobs);
+  const visibleJobs = filterJobsForCurrentSession(jobs);
   const activeTask = visibleJobs.find(
     (job) =>
       job.jobClass === "task" &&
@@ -924,7 +910,7 @@ async function executeRaceRun(request) {
   const okCount = racersPayload.filter((racer) => racer.ok).length;
   const rendered = renderRaceResult(
     { write, dirtyWarning, racers: racersPayload },
-    { taskSummary: shorten(request.prompt) },
+    { taskSummary: shorten(request.prompt, 96) },
   );
 
   return {
@@ -1054,7 +1040,7 @@ function buildTaskRunMetadata({
   if (Array.isArray(raceModels) && raceModels.length >= 2) {
     return {
       title: "Pi Race",
-      summary: `Race (${raceModels.length} models): ${shorten(prompt || "Task")}`,
+      summary: `Race (${raceModels.length} models): ${shorten(prompt || "Task", 96)}`,
     };
   }
   if (!resumeLast && String(prompt ?? "").includes(STOP_REVIEW_TASK_MARKER)) {
@@ -1068,7 +1054,7 @@ function buildTaskRunMetadata({
   const fallbackSummary = resumeLast ? DEFAULT_CONTINUE_PROMPT : "Task";
   return {
     title,
-    summary: shorten(prompt || fallbackSummary),
+    summary: shorten(prompt || fallbackSummary, 96),
   };
 }
 
@@ -1637,8 +1623,8 @@ function handleTaskResumeCandidate(argv) {
   });
 
   const workspaceRoot = resolveCommandWorkspace(options);
-  const sessionId = getCurrentClaudeSessionId();
-  const jobs = filterJobsForCurrentClaudeSession(
+  const sessionId = getCurrentSessionId();
+  const jobs = filterJobsForCurrentSession(
     sortJobsNewestFirst(listJobs(workspaceRoot)),
   );
   const candidate = findLatestResumableTaskJob(jobs);

@@ -1,6 +1,9 @@
 import fs from "node:fs";
 
-import { getSessionRuntimeStatus } from "./pi.mjs";
+import {
+  getSessionRuntimeStatus,
+  looksLikeVerificationCommand,
+} from "./pi.mjs";
 import { getConfig, listJobs, readJobFile, resolveJobFile } from "./state.mjs";
 import { SESSION_ID_ENV } from "./tracked-jobs.mjs";
 import { resolveWorkspaceRoot } from "./workspace.mjs";
@@ -14,11 +17,11 @@ export function sortJobsNewestFirst(jobs) {
   );
 }
 
-function getCurrentSessionId(options = {}) {
+export function getCurrentSessionId(options = {}) {
   return options.env?.[SESSION_ID_ENV] ?? process.env[SESSION_ID_ENV] ?? null;
 }
 
-function filterJobsForCurrentSession(jobs, options = {}) {
+export function filterJobsForCurrentSession(jobs, options = {}) {
   const sessionId = getCurrentSessionId(options);
   if (!sessionId) {
     return jobs;
@@ -108,12 +111,6 @@ function formatElapsedDuration(startValue, endValue = null) {
     return `${minutes}m ${seconds}s`;
   }
   return `${seconds}s`;
-}
-
-function looksLikeVerificationCommand(line) {
-  return /\b(test|tests|lint|build|typecheck|type-check|check|verify|validate|pytest|jest|vitest|cargo test|npm test|pnpm test|yarn test|go test|mvn test|gradle test|tsc|eslint|ruff)\b/i.test(
-    line,
-  );
 }
 
 function inferLegacyJobPhase(job, progressPreview = []) {

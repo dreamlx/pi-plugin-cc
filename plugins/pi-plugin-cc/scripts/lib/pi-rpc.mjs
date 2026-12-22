@@ -65,6 +65,8 @@ export class PiRpcClient {
         detached: true,
         env: this.env,
         stdio: ["pipe", "pipe", "pipe"],
+        // shortcut: win32 shells spawnArgs through cmd.exe (needed for .cmd
+        // shims, and spawnArgs are plugin-controlled, not user input).
         shell: process.platform === "win32" ? process.env.SHELL || true : false,
         windowsHide: true,
       });
@@ -338,20 +340,12 @@ export class PiRpcClient {
     return this.request({ type: "get_state" });
   }
 
-  async getAvailableModels() {
-    return this.request({ type: "get_available_models" });
-  }
-
   async setSessionName(name) {
     return this.request({ type: "set_session_name", name });
   }
 
   async setThinkingLevel(level) {
     return this.request({ type: "set_thinking_level", level });
-  }
-
-  async setModel(provider, modelId) {
-    return this.request({ type: "set_model", provider, modelId });
   }
 
   async sendPrompt(message, options = {}) {
@@ -362,10 +356,6 @@ export class PiRpcClient {
         ? { streamingBehavior: options.streamingBehavior }
         : {}),
     });
-  }
-
-  async abort() {
-    return this.request({ type: "abort" });
   }
 
   async getLastAssistantText() {

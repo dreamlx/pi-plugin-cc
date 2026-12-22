@@ -2,6 +2,7 @@ import fs from "node:fs";
 import process from "node:process";
 
 import {
+  nowIso,
   readJobFile,
   resolveJobFile,
   resolveJobLogFile,
@@ -10,10 +11,6 @@ import {
 } from "./state.mjs";
 
 export const SESSION_ID_ENV = "PI_COMPANION_SESSION_ID";
-
-export function nowIso() {
-  return new Date().toISOString();
-}
 
 function normalizeProgressEvent(value) {
   if (value && typeof value === "object" && !Array.isArray(value)) {
